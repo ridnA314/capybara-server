@@ -19,7 +19,7 @@ def seal():
 
 @app.get("/image/{name}")
 def image(name : str):
-    if os.path.exists("images/" + name):
+    if os.path.exists("images/" + name + ".png"):
         return FileResponse(f"images/{name}.png")
     else:
         raise HTTPException(status_code=404, detail="Image not found")
