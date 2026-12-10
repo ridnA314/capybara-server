@@ -1,16 +1,16 @@
-def add(a : int, b : int) -> int:
-    return a + b
+from fastapi import FastAPI
+from starlette.responses import FileResponse
 
-def if_example(number : int, threshold : int) -> bool:
-    if number >= threshold:
-        return True
-    else:
-        return False
+app = FastAPI()
 
-def main():
-    result = add(1, 2)
-    print(result)
-    print(if_example(result, 3))
+@app.get("/")
+def root():
+    return "This is capybara server"
 
-if __name__ == '__main__':
-    main()
+@app.get("/hello")
+def hello():
+    return {'message': 'Hello! My name is Lim Chan'}
+
+@app.get("/image/seal")
+def seal():
+    return FileResponse("images/seal.jpg")
