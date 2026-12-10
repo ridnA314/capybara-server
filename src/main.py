@@ -22,7 +22,7 @@ def image(name : str):
     if os.path.exists("images/" + name):
         return FileResponse(f"images/{name}.png")
     else:
-        return HTTPException(status_code=404, detail="Image not found")
+        raise HTTPException(status_code=404, detail="Image not found")
 
 @app.get("/tables/attendance")
 def attendance():
