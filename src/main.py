@@ -23,6 +23,13 @@ def register(body: AccountRequest):
     accounts[body.email] = body.password
     return {"result": True}
 
+@app.post("/auth/login")
+def login(body: AccountRequest):
+    # if none account or incorrect password, return 401 error code
+    if accounts.get(body.email) != body.password:
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    return {"email": body.email}
+
 @app.get("/tables/attendance_reward")
 def attendance():
     rewards = []
