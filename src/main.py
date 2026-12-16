@@ -9,6 +9,20 @@ from starlette.responses import FileResponse
 accounts = {}
 app = FastAPI()
 
+# player data
+player = {}
+
+@app.get("/player")
+def get_player():
+    #raise HTTPException(status_code=400, detail="Unknown Error")
+    return player
+
+@app.post("/player")
+def save_player(player_data: dict):
+    player.clear()
+    player.update(player_data)
+    return player
+
 ## register or login request post data
 class AccountRequest(BaseModel):
     email: str
