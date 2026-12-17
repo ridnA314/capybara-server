@@ -1,7 +1,9 @@
 import csv
 import os
 
-from fastapi import FastAPI, HTTPException
+import secrets
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 from starlette.responses import FileResponse
 
@@ -9,19 +11,34 @@ from starlette.responses import FileResponse
 accounts = {}
 app = FastAPI()
 
+# Read 「Authorization: Bearer Token」at request header
+bearer_scheme = HTTPBearer(auto_error=False)
+
+# detect whose request by token
+def get_current_user(credentials=Depends(bearer_scheme)):
+    # credentials: certification information that read from header. If no token was sent, it is None
+    # credentials.credentials: Token Characters in it
+
+    # If no token is provided or if the token is not one that we issued, return a 401 status code
+    if credentials is None or credentials.credentials not in tokens:
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+
+    return {"email": tokens[credentials.credentials]}
+
 # player data
-player = {}
+players = {}
+
+#token
+tokens = {}
 
 @app.get("/player")
-def get_player():
-    #raise HTTPException(status_code=400, detail="Unknown Error")
-    return player
+def get_player(user=Depends(get_current_user)):
+    return players.get(user["email"], {})
 
 @app.post("/player")
-def save_player(player_data: dict):
-    player.clear()
-    player.update(player_data)
-    return player
+def save_player(player_data: dict, user=Depends(get_current_user)):
+    players[user["email"]] = player_data
+    return player_data
 
 ## register or login request post data
 class AccountRequest(BaseModel):
@@ -42,7 +59,10 @@ def login(body: AccountRequest):
     # if none account or incorrect password, return 401 error code
     if accounts.get(body.email) != body.password:
         raise HTTPException(status_code=401, detail="Incorrect email or password")
-    return {"email": body.email}
+    # make token by using characters that are difficult to predict, and record whose
+    token = secrets.token_hex(16)
+    tokens[token] = body.email
+    return {"email": body.email, "access_token": token}
 
 @app.get("/tables/attendance_reward")
 def attendance():
