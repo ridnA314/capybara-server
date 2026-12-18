@@ -3,6 +3,7 @@ from src.core.supabase_client import make_supabase_client
 
 import csv
 import os
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPBearer
@@ -30,16 +31,37 @@ def get_current_user(credentials=Depends(bearer_scheme)):
 
     return {"user_id": result.user.id, "email": result.user.email}
 
-# player data
-players = {}
-
 @app.get("/player")
 def get_player(user=Depends(get_current_user)):
-    return players.get(user["email"], {})
+    client = make_supabase_client()
+
+    result = (
+        client.table("player_data")
+        .select("data")
+        .eq("user_id", user["user_id"])
+        .execute()
+    )
+
+    # 아직 저장한 적이 없으면 빈 객체를 돌려준다
+    if not result.data:
+        return {}
+
+    return result.data[0]["data"]
+
 
 @app.post("/player")
 def save_player(player_data: dict, user=Depends(get_current_user)):
-    players[user["email"]] = player_data
+    client = make_supabase_client()
+
+    client.table("player_data").upsert(
+        {
+            "user_id": user["user_id"],
+            "data": player_data,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        },
+        on_conflict="user_id",
+    ).execute()
+
     return player_data
 
 ## register or login request post data
