@@ -101,13 +101,27 @@ def login(body: AccountRequest):
     return {"email": result.user.email, "access_token": result.session.access_token}
 
 @app.get("/tables/attendance_reward")
-def attendance():
-    rewards = []
-    with open("tables/AttendanceRewardTablee.csv") as csvfile:
-        for row in csv.DictReader(csvfile):
-            rewards.append({
-                "day": int(row["day"]),
-                "type": row["type"],
-                "amount": int(row["amount"]),
-            })
-    return {"rewards": rewards}
+def attendance_reward():
+    client = make_supabase_client()
+
+    result = (
+        # nosql, linq(c#)
+        client.table("attendance_rewards")
+        .select("day,type,amount")
+        .order("day")
+        .execute()
+    )
+
+    return {"rewards": result.data}
+
+@app.get("/tables/upgrade_spec")
+def upgrade_spec():
+    client = make_supabase_client()
+
+    result = (
+        client.table("upgrade_specs")
+        .select("type,display_name,description_format,cost_currency_type,base_cost,cost_growth_rate,effect_per_level,max_level")
+        .execute()
+    )
+
+    return {"specs": result.data}
